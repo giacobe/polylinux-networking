@@ -1,5 +1,16 @@
 # Buildroot baseline: networking-prototype-v1
 
+## 2026-11-28 reviewer revision
+
+This revision adds a POSIX shell `network-proof` command and reconfigures the
+existing dnsmasq service to advertise DNS at `192.0.2.253` in Level 7. It
+does not add Buildroot packages or kernel symbols. Reuse the previously
+validated `networking-prototype-v1` baseline and run **only Builder2 script
+03** against commit `60096e6` or a later tested commit. Boot-test the new
+package and run `live-test.sh` before replacing the browser VM. Coordinate
+that VM replacement with the updated Office Script and Form guidance because
+Levels 2–5 and 7 now have different expected answers.
+
 The existing `basic-compression-networking` artifact is the closest starting
 point. Its final Buildroot config has `iproute2` and `iputils`, but not
 `dnsmasq`, `traceroute`, or `libcurl`'s `curl` binary. Its Buildroot 2025.02.15
