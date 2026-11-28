@@ -38,7 +38,7 @@ trap cleanup EXIT HUP INT TERM
 
 mkdir -p "$stage_dir/bin" "$stage_dir/data/story-hop-hostnames"
 for file in LICENSE .profile profile polylinux-colors.sh install.sh \
-    resources.sh topology.sh labctl nextlevel prevlevel network-ip.sh \
+    resources.sh topology.sh labctl nextlevel prevlevel network-ip.sh network-proof \
     network-udhcpc.sh dhcp-client.sh level1.sh level2.sh level3.sh level4.sh level5.sh \
     level6.sh level7.sh level8.sh level9.sh level10.sh; do
     cp "$source_dir/$file" "$stage_dir/$file"

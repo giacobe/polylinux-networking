@@ -32,8 +32,12 @@ each level's README.
 | --- | --- |
 | `ip -br link` | Interface names and link state |
 | `ip -4 addr` | IPv4 addresses and prefix lengths |
+| `ip address add ADDRESS/PREFIX dev INTERFACE` | Assign an IPv4 address |
 | `ip route` | Connected and default routes |
+| `ip route add default via GATEWAY dev INTERFACE` | Configure a default route |
 | `ip route get ADDRESS` | Route chosen for one destination |
+| `printf 'nameserver ADDRESS\n' > /etc/resolv.conf` | Set this level's DNS resolver |
+| `network-proof` | Fingerprint current address or route state in Levels 2–5 |
 | `udhcpc -i INTERFACE -n -q` | Request a DHCP lease |
 | `ping -c 2 ADDRESS` | Test ICMP reachability |
 | `ss -ltn` | Listening TCP sockets and bind addresses |
@@ -46,14 +50,19 @@ each level's README.
 
 1. Link state and address assignment are separate. Bringing an interface up
    does not assign an IPv4 address.
-2. The address in Level 2 comes from the given network and host number.
+2. The address in Level 2 comes from the given network and host number. In
+   Levels 2–5, run `network-proof` after configuration and append its code to
+   the requested address or network using a literal pipe (`|`). The command
+   fingerprints the current state; it does not grade it.
 3. Include network and broadcast addresses when sizing a conventional IPv4
    subnet for a stated usable-host count.
-4. Allocate the largest VLSM subnet first to avoid overlap.
+4. Allocate the largest VLSM subnet first to avoid overlap. In Levels 3 and
+   4, submit the subnet's network address, not its first usable host.
 5. A default route requires a next hop reachable on a connected subnet.
 6. The resolver file for Level 6 is visible at `/etc/resolv.conf` within its
    shell. Test the configured server with `nslookup`.
-7. Inspect the DHCP result in the address, route, and resolver views.
+7. Inspect the DHCP result in the address, route, and resolver views. The
+   router and DNS server have different addresses in this level.
 8. A successful ping does not tell you which TCP port a service listens on.
 9. Your `.2` address and the `.1` router share a /30 link. Ping that router,
    then compare numeric and named traces. Reverse DNS maps hop IPs to full

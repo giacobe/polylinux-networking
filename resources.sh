@@ -167,7 +167,11 @@ Manual IPv4 assignment
 Configure $IFACE with host number $HOST_OCTET on 192.0.2.0/24. Inspect
 the result with ip -4 addr show dev $IFACE.
 
-Answer format: IPv4/prefix, for example 192.0.2.42/24.
+Command format: ip address add ADDRESS/PREFIX dev INTERFACE
+Run network-proof after assigning the address. It prints a fingerprint of
+your current configuration; it does not tell you whether it is correct.
+
+Answer format: IPv4/prefix|12-character-proof, with no spaces.
 EOF
                 ;;
             3)
@@ -178,7 +182,11 @@ An isolated site receives 198.51.100.0/24 and needs at least $L3_HOSTS usable
 host addresses in one subnet. Choose the smallest suitable subnet, then
 configure its first usable address on $IFACE. Inspect your address and mask.
 
-Answer format: network/prefix, for example 198.51.100.0/26.
+Command format: ip address add ADDRESS/PREFIX dev INTERFACE
+Run network-proof after configuring the address.
+
+Submit the subnet's network address, not its first usable host address.
+Answer format: network/prefix|12-character-proof, with no spaces.
 EOF
                 ;;
             4)
@@ -194,7 +202,11 @@ largest requirement first; use the smallest suitable subnet for each.
 
 Configure the first usable Sensors address on $IFACE.
 
-Answer format: Sensors network/prefix, for example $L4_BASE.192/27.
+Command format: ip address add ADDRESS/PREFIX dev INTERFACE
+Run network-proof after configuring the address.
+
+Submit the Sensors subnet's network address, not its first usable host.
+Answer format: network/prefix|12-character-proof, with no spaces.
 EOF
                 ;;
             5)
@@ -205,7 +217,10 @@ $IFACE already has a local address. The router is 192.0.2.$GATEWAY_OCTET.
 Add a default route through it. Confirm the gateway with ip route and
 confirm the egress path with ip route get 198.51.100.20.
 
-Answer format: gateway IPv4 address only.
+Command format: ip route add default via GATEWAY dev INTERFACE
+Run network-proof after adding the route.
+
+Answer format: gateway-IPv4|12-character-proof, with no spaces.
 EOF
                 ;;
             6)
@@ -217,6 +232,9 @@ The resolver setting in this level is incorrect. Set its nameserver to
 
 Use /etc/resolv.conf inside this level's shell; the file is isolated from
 other levels.
+
+Command format: printf 'nameserver ADDRESS\n' > /etc/resolv.conf
+Inspect /etc/resolv.conf before running nslookup.
 
 Answer format: resolved IPv4 address only.
 EOF
@@ -232,6 +250,8 @@ Request a lease:
 
 Inspect the resulting IPv4 address, default route, and resolver. Compare
 them with the manual settings in Level 2.
+
+The router and DNS server are separate addresses. Inspect each setting.
 
 Answer format: leased-IPv4|gateway-IPv4|DNS-IPv4, with literal pipes.
 EOF

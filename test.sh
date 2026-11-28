@@ -6,7 +6,7 @@ for script in install.sh install-builder-config.sh package-prototype.sh \
     builder-config/scripts/validate-olddefconfig.sh \
     builder-config/scripts/smoke-packaged-rootfs.sh \
     resources.sh topology.sh labctl .profile profile nextlevel prevlevel \
-    network-ip.sh network-udhcpc.sh bin/ip polylinux-colors.sh \
+    network-ip.sh network-udhcpc.sh network-proof bin/ip polylinux-colors.sh \
     live-test.sh verify.sh \
     bin/udhcpc dhcp-client.sh \
     level1.sh level2.sh level3.sh level4.sh level5.sh level6.sh level7.sh \
@@ -28,8 +28,11 @@ trap cleanup EXIT HUP INT TERM
 mkdir -p "$case_root/mock-bin"
 cat > "$case_root/mock-bin/id" <<'EOF'
 #!/bin/sh
-[ "$1" = -u ] || exit 1
-printf '1000\n'
+case "$1" in
+    -u) printf '1000\n' ;;
+    -un) printf '%s\n' "${PROOF_ACCOUNT:-level2}" ;;
+    *) exit 1 ;;
+esac
 EOF
 cat > "$case_root/mock-bin/sudo" <<'EOF'
 #!/bin/sh
@@ -38,6 +41,33 @@ printf ' %s' "$@"
 printf '\n'
 EOF
 chmod 755 "$case_root/mock-bin/id" "$case_root/mock-bin/sudo"
+cat > "$case_root/mock-bin/ip" <<'EOF'
+#!/bin/sh
+case "$*" in
+    '-o link show') printf '2: lan72@if3: <BROADCAST,UP> mtu 1500\n' ;;
+    '-4 -o addr show dev lan72')
+        [ -z "${PROOF_ADDRESS:-}" ] ||
+            printf '2: lan72 inet %s scope global lan72\n' "$PROOF_ADDRESS" ;;
+    '-4 route show default')
+        [ -z "${PROOF_ROUTE:-}" ] ||
+            printf 'default via %s dev lan72\n' "$PROOF_ROUTE" ;;
+    *) exit 1 ;;
+esac
+EOF
+chmod 755 "$case_root/mock-bin/ip"
+if PATH="$case_root/mock-bin:$PATH" PROOF_ACCOUNT=level2 sh network-proof >/dev/null 2>&1; then
+    echo 'network-proof accepted an unconfigured interface' >&2; exit 1
+fi
+expected_proof=$(printf 'v1|2|lan72|192.0.2.106/24' | sha256sum | cut -c 1-12)
+actual_proof=$(PATH="$case_root/mock-bin:$PATH" PROOF_ACCOUNT=level2 \
+    PROOF_ADDRESS=192.0.2.106/24 sh network-proof)
+[ "$actual_proof" = "$expected_proof" ]
+wrong_proof=$(PATH="$case_root/mock-bin:$PATH" PROOF_ACCOUNT=level2 \
+    PROOF_ADDRESS=192.0.2.107/24 sh network-proof)
+[ "$wrong_proof" != "$expected_proof" ]
+route_proof=$(PATH="$case_root/mock-bin:$PATH" PROOF_ACCOUNT=level5 \
+    PROOF_ROUTE=192.0.2.1 sh network-proof)
+[ "$route_proof" = "$(printf 'v1|5|lan72|192.0.2.1|lan72' | sha256sum | cut -c 1-12)" ]
 dispatch=$(PATH="$case_root/mock-bin:$PATH" sh bin/ip address add \
     192.0.2.106/24 dev lan72)
 [ "$dispatch" = 'sudo -n /usr/local/sbin/polylinux-network-ip address add 192.0.2.106/24 dev lan72' ] || {
@@ -115,6 +145,21 @@ for number in 1 2 3 4 5 6 7 8 9 10; do
     awk '/Answer format:/ && $0 !~ /^\* Answer format:/ { exit 1 }' "$readme"
 done
 grep -Fq '* Exercise code: 1352894' "$case_root/later/home/level1/README.txt"
+for number in 2 3 4 5; do
+    grep -Fq 'network-proof' "$case_root/first/home/level$number/README.txt"
+    grep -Fq '12-character-proof' "$case_root/first/home/level$number/README.txt"
+done
+grep -Fq 'ip address add ADDRESS/PREFIX dev INTERFACE' \
+    "$case_root/first/home/level2/README.txt"
+grep -Fq "printf 'nameserver ADDRESS\\n' > /etc/resolv.conf" \
+    "$case_root/first/home/level6/README.txt"
+grep -Fq "network address, not its first usable host" \
+    "$case_root/first/home/level3/README.txt"
+grep -Fq "network address, not its first usable host" \
+    "$case_root/first/home/level4/README.txt"
+! grep -Eq '(203[.]0[.]113|198[.]51[.]100)[.]192/27' \
+    "$case_root/first/home/level4/README.txt"
+grep -Fq 'dhcp-option=option:dns-server,192.0.2.253' topology.sh
 grep -Fq "* The resolver at .1 supplies each hop's full name." \
     "$case_root/first/home/level9/README.txt"
 grep -Fq 'PolyLab code hop appears between the first and last lyric hops.' \
@@ -228,7 +273,7 @@ grep -q 'su - "level$number"' labctl
 grep -q '^BR2_PACKAGE_SUDO=y$' builder-config/networking-prototype-v1/features.fragment
 
 for file in LICENSE .profile profile polylinux-colors.sh install.sh resources.sh \
-    topology.sh labctl nextlevel prevlevel network-ip.sh network-udhcpc.sh \
+    topology.sh labctl nextlevel prevlevel network-ip.sh network-proof network-udhcpc.sh \
     dhcp-client.sh level1.sh level2.sh level3.sh level4.sh level5.sh \
     level6.sh level7.sh level8.sh level9.sh level10.sh bin/ip bin/udhcpc \
     data/story-hop-hostnames/alma-opening.txt \

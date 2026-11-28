@@ -41,6 +41,12 @@ ip netns exec pln-l4 su -c "PATH=/usr/local/bin:\$PATH ip address add $L4_BASE.1
 level_values 5
 ip netns exec pln-l5 su -c "PATH=/usr/local/bin:\$PATH ip route add default via 192.0.2.$GATEWAY_OCTET dev $IFACE" level5 >/dev/null ||
     die 'Level 5 account cannot add its default route'
+for number in 2 3 4 5; do
+    level_values "$number"
+    proof=$(ip netns exec "pln-l$number" su -c 'PATH=/usr/local/bin:$PATH network-proof' "level$number" | tail -n 1)
+    printf '%s' "$proof" | grep -Eq '^[0-9a-f]{12}$' ||
+        die "Level $number did not produce a proof fingerprint"
+done
 level_values 7
 ip netns exec pln-l7 su -c "PATH=/usr/local/bin:\$PATH udhcpc -i $IFACE -n -q" level7 >/dev/null ||
     die 'Level 7 account cannot request a DHCP lease'
@@ -51,12 +57,12 @@ for number in 1 2 3 4 5 6 7 8 9 10; do
     level_values "$number"
     case "$number" in
         1) expected=$IFACE ;;
-        2) expected="192.0.2.$HOST_OCTET/24" ;;
-        3) expected="198.51.100.0/$L3_PREFIX" ;;
-        4) expected="$L4_BASE.192/27" ;;
-        5) expected="192.0.2.$GATEWAY_OCTET" ;;
+        2) expected="192.0.2.$HOST_OCTET/24|$(printf 'v1|2|%s|192.0.2.%s/24' "$IFACE" "$HOST_OCTET" | sha256sum | cut -c 1-12)" ;;
+        3) expected="198.51.100.0/$L3_PREFIX|$(printf 'v1|3|%s|198.51.100.1/%s' "$IFACE" "$L3_PREFIX" | sha256sum | cut -c 1-12)" ;;
+        4) expected="$L4_BASE.192/27|$(printf 'v1|4|%s|%s.193/27' "$IFACE" "$L4_BASE" | sha256sum | cut -c 1-12)" ;;
+        5) expected="192.0.2.$GATEWAY_OCTET|$(printf 'v1|5|%s|192.0.2.%s|%s' "$IFACE" "$GATEWAY_OCTET" "$IFACE" | sha256sum | cut -c 1-12)" ;;
         6) expected="198.51.100.$SERVICE_OCTET" ;;
-        7) expected="192.0.2.$LEASE_OCTET|192.0.2.$GATEWAY_OCTET|192.0.2.$GATEWAY_OCTET" ;;
+        7) expected="192.0.2.$LEASE_OCTET|192.0.2.$GATEWAY_OCTET|192.0.2.253" ;;
         8) expected=$PORT ;;
         9) expected=$CODE ;;
         10) expected="192.0.2.$GATEWAY_OCTET|200|$CODE" ;;
@@ -64,8 +70,18 @@ for number in 1 2 3 4 5 6 7 8 9 10; do
     actual=$(sh "$INSTALL_ROOT/verify.sh" "$number" | tail -n 1)
     [ "$actual" = "$expected" ] ||
         die "Level $number: expected $expected, recovered $actual"
+    case "$number" in
+        2|3|4|5)
+            observed_proof=$(ip netns exec "pln-l$number" su -c \
+                'PATH=/usr/local/bin:$PATH network-proof' "level$number" | tail -n 1)
+            [ "$observed_proof" = "${expected##*|}" ] ||
+                die "Level $number proof differs from current network state"
+            ;;
+    esac
     printf 'Level %s live path passed.\n' "$number"
 done
+ip netns exec pln-l7 nslookup lease.lab.test 192.0.2.253 >/dev/null ||
+    die 'Level 7 advertised DNS server did not answer'
 
 named=$(ip netns exec pln-l9 traceroute -m 12 -q 1 trace.lab.test)
 numeric=$(ip netns exec pln-l9 traceroute -n -m 12 -q 1 trace.lab.test)

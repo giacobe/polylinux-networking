@@ -43,6 +43,10 @@ lookup_ipv4() {
         awk '/Address/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) result=$i } END { print result }'
 }
 
+expected_proof() {
+    printf 'v1|%s|%s|%s' "$1" "$2" "$3" | sha256sum | cut -c 1-12
+}
+
 case "$number" in
     1)
         iface=$(interface)
@@ -57,7 +61,8 @@ case "$number" in
             sed -n 's/.*host number \([0-9][0-9]*\) on.*/\1/p')
         [ -n "$octet" ] || die 'Level 2 host clue missing'
         ip -n "$ns" addr replace "192.0.2.$octet/24" dev "$iface"
-        ip -n "$ns" -4 -o addr show dev "$iface" | awk '$3=="inet" {print $4}'
+        address=$(ip -n "$ns" -4 -o addr show dev "$iface" | awk '$3=="inet" {print $4; exit}')
+        printf '%s|%s\n' "$address" "$(expected_proof 2 "$iface" "$address")"
         ;;
     3)
         iface=$(interface)
@@ -69,7 +74,8 @@ case "$number" in
             block=$((block * 2)); prefix=$((prefix - 1))
         done
         ip -n "$ns" addr replace "198.51.100.1/$prefix" dev "$iface"
-        printf '198.51.100.0/%s\n' "$prefix"
+        printf '198.51.100.0/%s|%s\n' "$prefix" \
+            "$(expected_proof 3 "$iface" "198.51.100.1/$prefix")"
         ;;
     4)
         iface=$(interface)
@@ -77,7 +83,8 @@ case "$number" in
             sed -n 's/^Allocate \([0-9.]*\)[.]0\/24.*/\1/p')
         [ -n "$base" ] || die 'Level 4 parent clue missing'
         ip -n "$ns" addr replace "$base.193/27" dev "$iface"
-        printf '%s.192/27\n' "$base"
+        printf '%s.192/27|%s\n' "$base" \
+            "$(expected_proof 4 "$iface" "$base.193/27")"
         ;;
     5)
         iface=$(interface)
@@ -85,7 +92,8 @@ case "$number" in
             sed -n 's/.*router is \([0-9.]*\)[.]/\1/p' | head -n 1)
         [ -n "$gateway" ] || die 'Level 5 gateway clue missing'
         ip -n "$ns" route replace default via "$gateway" dev "$iface"
-        ip -n "$ns" route show default | awk '{print $3}'
+        printf '%s|%s\n' "$gateway" \
+            "$(expected_proof 5 "$iface" "$gateway|$iface")"
         ;;
     6)
         server=$(printf '%s\n' "$instructions" |

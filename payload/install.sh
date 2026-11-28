@@ -80,10 +80,11 @@ install_runtime() {
     ln -sf "$real_ip" /usr/local/libexec/polylinux-real-ip
     cp "$INSTALL_ROOT/bin/ip" /usr/local/bin/ip
     cp "$INSTALL_ROOT/bin/udhcpc" /usr/local/bin/udhcpc
+    cp "$INSTALL_ROOT/network-proof" /usr/local/bin/network-proof
     cp "$INSTALL_ROOT/network-ip.sh" /usr/local/sbin/polylinux-network-ip
     cp "$INSTALL_ROOT/network-udhcpc.sh" /usr/local/sbin/polylinux-network-udhcpc
     cp "$INSTALL_ROOT/dhcp-client.sh" /usr/local/libexec/polylinux-dhcp-client.sh
-    chmod 755 /usr/local/bin/ip /usr/local/bin/udhcpc \
+    chmod 755 /usr/local/bin/ip /usr/local/bin/udhcpc /usr/local/bin/network-proof \
         /usr/local/sbin/polylinux-network-ip \
         /usr/local/sbin/polylinux-network-udhcpc \
         /usr/local/libexec/polylinux-dhcp-client.sh

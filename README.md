@@ -24,7 +24,9 @@ on separate lines.
 
 Learners can run `ip` and `udhcpc` in their own accounts. Read-only commands
 run directly; the small root-owned helpers permit only the network changes
-used by the relevant level. No answer checker or answer file is installed.
+used by the relevant level. Levels 2-5 use `network-proof` to fingerprint
+observed network state; it contains no expected answers or correctness check.
+No answer checker or answer file is installed.
 
 ## Builder2 handoff
 

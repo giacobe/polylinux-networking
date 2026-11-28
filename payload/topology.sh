@@ -100,18 +100,19 @@ EOF
             start_dnsmasq "$peer" "$NETLAB_ROOT/dns/level6.conf"
             ;;
         7)
+            ip -n "$peer" addr add 192.0.2.253/24 dev peer0
             set_resolver "$learner" 192.0.2.254
             cat > "$NETLAB_ROOT/dns/level7.conf" <<EOF
-port=0
 no-resolv
 no-hosts
 bind-interfaces
 interface=peer0
+host-record=lease.lab.test,192.0.2.253
 dhcp-authoritative
 dhcp-range=192.0.2.20,192.0.2.220,255.255.255.0,12h
 dhcp-host=$CLIENT_MAC,192.0.2.$LEASE_OCTET
 dhcp-option=option:router,$gateway
-dhcp-option=option:dns-server,$gateway
+dhcp-option=option:dns-server,192.0.2.253
 dhcp-leasefile=$NETLAB_ROOT/dns/level7.leases
 pid-file=$NETLAB_ROOT/pids/dns7.pid
 EOF

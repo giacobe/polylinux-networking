@@ -11,12 +11,12 @@ from decimal `YYYYMMDD`; this display does not change the ISO date in the seed.
 | Level | Primary skill | Live fixture and learner action | Exact answer shape |
 | --- | --- | --- | --- |
 | 1 | Interface state | A down veth in the learner namespace; bring it up and inspect links. | `interface-name` |
-| 2 | Manual IPv4 | An unnumbered veth; apply the assigned address and inspect it. | `IPv4/prefix` |
-| 3 | Subnet mask | A /24 site and seeded host count; compute the smallest fitting prefix and assign the first host. | `network/prefix` |
-| 4 | VLSM | A documentation /24 split among 90, 50, and 20-host segments; assign the first Sensors address. | `network/prefix` |
-| 5 | Default gateway | A numbered interface without a default route; add the router as gateway. | Gateway IPv4 |
+| 2 | Manual IPv4 | An unnumbered veth; apply the assigned address, inspect it, and fingerprint the state. | `IPv4/prefix\|12-character-proof` |
+| 3 | Subnet mask | A /24 site and seeded host count; compute the smallest fitting prefix, assign the first host, and fingerprint the state. Submit the network address. | `network/prefix\|12-character-proof` |
+| 4 | VLSM | A documentation /24 split among 90, 50, and 20-host segments; assign the first Sensors address and fingerprint the state. Submit the network address. | `network/prefix\|12-character-proof` |
+| 5 | Default gateway | A numbered interface without a default route; add the router and fingerprint the route. | `gateway-IPv4\|12-character-proof` |
 | 6 | DNS configuration | A bad per-namespace resolver file and a local DNS service; correct the resolver and resolve a seeded name. | Resolved IPv4 |
-| 7 | DHCP | An unnumbered veth and local DHCP service with a deterministic MAC reservation; request a lease. | `lease-IPv4\|gateway-IPv4\|DNS-IPv4` |
+| 7 | DHCP | An unnumbered veth and local DHCP service with a deterministic MAC reservation; request a lease. The router and DNS service use different addresses. | `lease-IPv4\|gateway-IPv4\|DNS-IPv4` |
 | 8 | Reachability and listeners | A reachable peer plus a web listener bound to learner loopback; ping, inspect `ss`, and curl. | Decimal port |
 | 9 | Traceroute and PTR | Eight ordered lyric-named hops from one of six Penn State song passages plus one code hop, inserted after lyric segment 2–6; use the `.1` gateway from the learner's `.2` address and compare numeric/named traces across delayed links. | Twelve lowercase hex characters |
 | 10 | DNS and HTTP | A peer namespace with local DNS and HTTP; resolve then fetch `/code.txt`. | `resolved-IPv4\|HTTP-status\|12-character-code` |

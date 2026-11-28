@@ -1,0 +1,22 @@
+#!/bin/sh
+# Fingerprint the current network state without deciding whether it is correct.
+set -eu
+account=$(id -un)
+case "$account" in
+    level2|level3|level4|level5) level=${account#level} ;;
+    *) echo 'network-proof is available in Levels 2 through 5.' >&2; exit 2 ;;
+esac
+iface=$(ip -o link show | awk -F ': ' '$2 ~ /^lan[0-9][0-9](@.*)?$/ {sub(/@.*/, "", $2); print $2; exit}')
+[ -n "$iface" ] || { echo 'No lab interface found.' >&2; exit 1; }
+case "$level" in
+    2|3|4)
+        observed=$(ip -4 -o addr show dev "$iface" | awk '$3 == "inet" {print $4; exit}')
+        [ -n "$observed" ] || { echo 'Assign an IPv4 address first.' >&2; exit 1; }
+        ;;
+    5)
+        observed=$(ip -4 route show default | awk '$1 == "default" && $2 == "via" && $4 == "dev" {print $3 "|" $5; exit}')
+        [ -n "$observed" ] || { echo 'Add a default route first.' >&2; exit 1; }
+        ;;
+esac
+printf 'v1|%s|%s|%s' "$level" "$iface" "$observed" |
+    sha256sum | cut -c 1-12

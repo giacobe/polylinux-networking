@@ -2,7 +2,8 @@
 
 ## Learner-facing commands
 
-`ip`, `ping`, `ss`, `traceroute`, `nslookup`, `udhcpc`, and `curl`.
+`ip`, `ping`, `ss`, `traceroute`, `nslookup`, `udhcpc`, `curl`, and
+`network-proof`.
 Basic shell commands (`cat`, `printf`, `grep`, `awk`, `sed`) support inspection
 and resolver edits. Learners sign into distinct `levelN` accounts. The
 installed `ip` and `udhcpc` wrappers let those accounts make only the
