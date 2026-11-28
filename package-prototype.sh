@@ -22,6 +22,24 @@ output_dir="$output_parent/$(basename -- "$3")"
     echo 'Baseline image pair is missing.' >&2
     exit 1
 }
+[ -f "$baseline_dir/configs/final-buildroot.config" ] &&
+    [ -f "$baseline_dir/configs/final-linux.config" ] || {
+    echo 'Baseline final Buildroot and Linux configs are missing.' >&2
+    exit 1
+}
+grep -Fxq 'BR2_PACKAGE_SUDO=y' "$baseline_dir/configs/final-buildroot.config" || {
+    echo 'Baseline lacks BR2_PACKAGE_SUDO=y; rebuild stage 02 before packaging.' >&2
+    exit 1
+}
+grep -Fxq 'CONFIG_NET_SCH_NETEM=y' "$baseline_dir/configs/final-linux.config" || {
+    echo 'Baseline lacks CONFIG_NET_SCH_NETEM=y for Level 9 delays.' >&2
+    exit 1
+}
+python3 "$source_dir/builder-config/scripts/check-rootfs-commands.py" \
+    "$baseline_dir/images/rootfs.cpio.gz" --commands sudo tc >/dev/null || {
+    echo 'Baseline rootfs lacks sudo or tc; rebuild stage 02 before packaging.' >&2
+    exit 1
+}
 [ ! -e "$output_dir" ] || {
     echo "Output already exists: $output_dir" >&2
     exit 1
