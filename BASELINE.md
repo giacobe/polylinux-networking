@@ -1,5 +1,40 @@
 # Buildroot baseline: networking-prototype-v1
 
+## Fresh networking-v2 config set (2026-11-28)
+
+Use `builder-config/networking-v2` for the next baseline. It has a distinct
+Builder2 output directory, so stage 02 compiles its requested packages from a
+fresh output instead of reusing the prior networking build. The config set
+requests sudo, iproute2 including tc, ping, traceroute, dnsmasq with DHCP,
+curl, BusyBox httpd/clear/nslookup/udhcpc, and kernel network namespaces,
+veth, and netem. It excludes OpenSSH. The installer wires the BusyBox and
+Linux fragments to absolute paths on the build host.
+
+On the Linux host, pull this repository and install the new profile:
+
+```sh
+git -C "$HOME/polylinux-networking" pull --ff-only
+sh "$HOME/polylinux-networking/install-builder-config.sh" \
+  --profile networking-v2 "$HOME/buildroot-builder2"
+cd "$HOME/buildroot-builder2"
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+scripts/02-build-baseline.sh --config networking-v2
+```
+
+Use the exact artifact directory printed by stage 02. Before stage 03, run:
+
+```sh
+BASELINE_DIR="$HOME/buildroot-builder2/artifacts/networking-v2-<timestamp>"
+sh "$HOME/polylinux-networking/builder-config/scripts/validate-networking-v2.sh" \
+  "$HOME/buildroot-builder2" "$BASELINE_DIR"
+```
+
+Replace `<timestamp>` with the stage 02 output. The validator must finish
+with `Networking v2 baseline checks passed`; it reads the actual cpio rather
+than relying only on the Buildroot symbol. Then package the lab payload with
+Builder2 stage 03 and this baseline. Do not use the older
+`networking-prototype-v1` artifact for this release.
+
 ## 2026-11-28 reviewer revision
 
 This revision adds a POSIX shell `network-proof` command and reconfigures the

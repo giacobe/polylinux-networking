@@ -3,16 +3,25 @@
 set -eu
 
 refresh=0
+profile=networking-prototype-v1
 if [ "${1:-}" = --refresh ]; then
     refresh=1
     shift
 fi
+if [ "${1:-}" = --profile ]; then
+    profile=${2:-}
+    shift 2
+fi
+case "$profile" in
+    networking-prototype-v1|networking-v2) ;;
+    *) echo "Unknown networking config set: $profile" >&2; exit 2 ;;
+esac
 if [ "$#" -ne 1 ]; then
-    echo 'Usage: sh install-builder-config.sh [--refresh] /path/to/buildroot-builder2' >&2
+    echo 'Usage: sh install-builder-config.sh [--refresh] [--profile networking-v2] /path/to/buildroot-builder2' >&2
     exit 2
 fi
 
-source_dir=$(CDPATH= cd -- "$(dirname -- "$0")/builder-config/networking-prototype-v1" && pwd -P)
+source_dir=$(CDPATH= cd -- "$(dirname -- "$0")/builder-config/$profile" && pwd -P)
 builder_dir=$(CDPATH= cd -- "$1" && pwd -P)
 [ -f "$builder_dir/scripts/02-build-baseline.sh" ] || {
     echo 'Not a compatible PolyLinux Buildroot builder checkout.' >&2
@@ -23,7 +32,7 @@ builder_dir=$(CDPATH= cd -- "$1" && pwd -P)
     exit 1
 }
 
-profile_dir="$builder_dir/config-sets/networking-prototype-v1"
+profile_dir="$builder_dir/config-sets/$profile"
 case "$profile_dir" in
     *'"'*|*'\'*|*' '*)
         echo 'Builder path must not contain spaces, quotes, or backslashes.' >&2
@@ -33,7 +42,7 @@ esac
 if [ -e "$profile_dir" ]; then
     [ "$refresh" -eq 1 ] &&
         [ -f "$profile_dir/README.md" ] &&
-        grep -Fq '# networking-prototype-v1 Buildroot config set' "$profile_dir/README.md" || {
+        grep -Fq "# $profile Buildroot config set" "$profile_dir/README.md" || {
         echo "Profile already exists; use --refresh only for this lab's profile: $profile_dir" >&2
         exit 1
     }
